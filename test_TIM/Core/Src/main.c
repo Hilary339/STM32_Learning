@@ -55,7 +55,17 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+  if (htim == &htim3) {
+    static GPIO_PinState prestate = GPIO_PIN_SET;
+    GPIO_PinState nowstate = HAL_GPIO_ReadPin(GPIOC,GPIO_PIN_3);
+    if (nowstate == GPIO_PIN_RESET && prestate == GPIO_PIN_SET) {
+      HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
+    }
+    prestate = nowstate;
 
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -89,7 +99,7 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_TIM_Base_Start_IT(&htim3);
   /* USER CODE END 2 */
 
   /* Infinite loop */

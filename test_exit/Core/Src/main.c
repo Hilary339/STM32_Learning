@@ -54,7 +54,19 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+  //Determine whether the interrupt is caused by pin3
+  switch (GPIO_Pin) {
+    case(GPIO_PIN_3):{
+      //Wait for Button jittering
+      HAL_Delay(199);
+      //Restore the interrupt flag bit
+      __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_3);
+      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+  }
 
+}
 /* USER CODE END 0 */
 
 /**

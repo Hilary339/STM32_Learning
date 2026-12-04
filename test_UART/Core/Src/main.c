@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -58,9 +59,9 @@ void SystemClock_Config(void);
 uint8_t RxData[10];
 uint8_t TxData[10] = "Hello";
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart,uint16_t Size) {
   if (huart == &huart3) {
-    HAL_UART_Receive_IT(&huart3, (uint8_t *)RxData, 5);
+    HAL_UARTEx_ReceiveToIdle_DMA(&huart3, (uint8_t *)RxData, 5);
     if (RxData[0] == '1') {
       HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
     }
@@ -97,9 +98,10 @@ int main(void) {
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_UART_Receive_IT(&huart3, (uint8_t *)RxData, 5);
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart3, (uint8_t *)RxData, 5);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -109,7 +111,7 @@ int main(void) {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_UART_Transmit_IT(&huart3,TxData,5);
+    HAL_UART_Transmit_DMA(&huart3,TxData,5);
     HAL_Delay(1000);
     /* USER CODE END 3 */
   }

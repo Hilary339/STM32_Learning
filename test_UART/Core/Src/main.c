@@ -57,15 +57,24 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 uint8_t RxData[10];
 uint8_t TxData[10] = "Hello";
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+  if (huart == &huart3) {
+    HAL_UART_Receive_IT(&huart3, (uint8_t *)RxData, 5);
+    if (RxData[0] == '1') {
+      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+    RxData[0] = 0;
+  }
+}
+
 /* USER CODE END 0 */
 
 /**
   * @brief  The application entry point.
   * @retval int
   */
-int main(void)
-{
-
+int main(void) {
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -90,7 +99,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_UART_Receive_IT(&huart3, (uint8_t *)RxData, 5);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -100,16 +109,11 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_UART_Transmit(&huart3,TxData,5,1000);
-    HAL_UART_Receive(&huart3,RxData,5,1000);
-    if (RxData[0] == '1') {
-      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
-    }
-    RxData[0] = 0;
+    HAL_UART_Transmit_IT(&huart3,TxData,5);
+    HAL_Delay(1000);
+    /* USER CODE END 3 */
   }
-  /* USER CODE END 3 */
 }
-
 /**
   * @brief System Clock Configuration
   * @retval None

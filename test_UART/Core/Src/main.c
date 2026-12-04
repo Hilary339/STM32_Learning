@@ -55,7 +55,8 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+uint8_t RxData[10];
+uint8_t TxData[10] = "Hello";
 /* USER CODE END 0 */
 
 /**
@@ -99,6 +100,12 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    HAL_UART_Transmit(&huart3,TxData,5,1000);
+    HAL_UART_Receive(&huart3,RxData,5,1000);
+    if (RxData[0] == '1') {
+      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+    RxData[0] = 0;
   }
   /* USER CODE END 3 */
 }

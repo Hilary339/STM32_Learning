@@ -55,7 +55,7 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+uint16_t PWM_value = 0;
 /* USER CODE END 0 */
 
 /**
@@ -89,7 +89,7 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -99,6 +99,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    //gradually brightening
+    while (PWM_value < 500) {
+      PWM_value++;
+      __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_1,PWM_value);
+      HAL_Delay(1);
+    }
+    while (PWM_value > 0) {
+      PWM_value--;
+      __HAL_TIM_SetCompare(&htim2,TIM_CHANNEL_1,PWM_value);
+      HAL_Delay(1);
+    }
   }
   /* USER CODE END 3 */
 }

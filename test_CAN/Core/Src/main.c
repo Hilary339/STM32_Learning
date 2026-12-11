@@ -44,6 +44,13 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+#define CAN_FILTER(x) x
+#define CAN_STDID 0
+#define CAN_EXTID 1
+#define CAN_DATA_TYPE 0
+#define CAN_REMOTE_TYPE 1
+#define CAN_FIFO_1 1
+#define CAN_FIFO_0 0
 
 /* USER CODE END PV */
 
@@ -55,7 +62,82 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+/*
+ * @brief 配置CAN滤波器
+ * @param hcan CAN编号
+ * @param filterID 滤波器编号
+ * @param frame_type 帧类型（数据帧0，遥控帧1）
+ * @param CAN_ID_type CAN ID 类型（标准帧0，扩展帧1）
+ * @param ID CAN信号ID
+ * @param MaskID 滤波器屏蔽位
+ * @param FIFOx FIFO队列
+ */
+void CAN_ConfigFilter(CAN_HandleTypeDef *hcan, uint32_t filterID,
+  uint8_t frame_type, uint8_t CAN_ID_type,uint32_t ID,
+  uint32_t MaskID, uint8_t FIFOx) {
 
+  //只处理数据帧
+  if (frame_type) return;
+  //只处理标准帧
+  if (CAN_ID_type) return;
+
+  //构建滤波器结构体
+  CAN_FilterTypeDef sFilterConfig;
+  //标准帧11位ID，放在高位上。
+  sFilterConfig.FilterIdHigh = (ID & 0x7ff)<< 5;
+  sFilterConfig.FilterIdHigh = 0x0000;
+  sFilterConfig.FilterMaskIdHigh = (MaskID & 0x7ff)<< 5;
+  sFilterConfig.FilterMaskIdLow = 0x0000;
+  sFilterConfig.FilterFIFOAssignment = FIFOx;
+  sFilterConfig.FilterBank = (filterID & 0x1f);
+  //掩码模式
+  sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
+  //32位滤波
+  sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
+  //使能滤波器
+  sFilterConfig.FilterActivation = ENABLE;
+  //分配filter给从机
+  sFilterConfig.SlaveStartFilterBank = 14;
+
+  HAL_CAN_ConfigFilter(hcan, &sFilterConfig);
+}
+
+//LED控制. data为三位二进制数，若为1则开，为0则关。
+void LED_Control(uint8_t data) {
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, ((data & 4)== 0) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_14, ((data & 2)== 0) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_15, ((data & 1)== 0) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
+//FIFO中断回调
+void HAL_CAN_RxFIFO1MsgPendingCallback() {
+  CAN_RxHeaderTypeDef rxHeader;
+  uint8_t rxData;
+  HAL_CAN_GetRxMessage(&hcan, CAN_FIFO_1, &rxHeader, &rxData);
+  LED_Control(rxData);
+}
+
+//发送信息
+/*
+ * @brief 通过CAN发送信息
+ * @param hcan CAN编号
+ * @param txData 发送数据
+ * @param txMailBox 存储txData的MailBox
+ * @param Length 数据长度
+ */
+HAL_StatusTypeDef CAN_Send_Data(CAN_HandleTypeDef *hcan,uint32_t ID,
+  uint8_t txData[],uint8_t length) {
+  CAN_TxHeaderTypeDef txHeader = {0};
+  uint32_t txMailbox;
+
+  txHeader.StdId = ID;
+  txHeader.ExtId = 0x0000;
+  txHeader.IDE = CAN_ID_STD;
+  txHeader.RTR = CAN_RTR_DATA;
+  txHeader.DLC = length;
+
+  return HAL_CAN_AddTxMessage(hcan,&txHeader,txData,&txMailbox);
+}
 /* USER CODE END 0 */
 
 /**
@@ -89,7 +171,16 @@ int main(void)
   MX_GPIO_Init();
   MX_CAN_Init();
   /* USER CODE BEGIN 2 */
+  uint8_t txData = 0;
+  //配置滤波器
+  CAN_ConfigFilter(&hcan,CAN_FILTER(13),
+    CAN_DATA_TYPE,CAN_STDID,0x114,
+    0x7ff,CAN_FIFO_1);
 
+  //启动CAN
+  HAL_CAN_Start(&hcan);
+  //使能FIFO1接收
+  HAL_CAN_ActivateNotification(&hcan,CAN_IT_RX_FIFO1_MSG_PENDING);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -99,6 +190,9 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    txData++;
+    CAN_Send_Data(&hcan,0x114,&txData,1);
+
   }
   /* USER CODE END 3 */
 }

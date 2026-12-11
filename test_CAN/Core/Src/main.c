@@ -85,7 +85,7 @@ void CAN_ConfigFilter(CAN_HandleTypeDef *hcan, uint32_t filterID,
   CAN_FilterTypeDef sFilterConfig;
   //标准帧11位ID，放在高位上。
   sFilterConfig.FilterIdHigh = (ID & 0x7ff)<< 5;
-  sFilterConfig.FilterIdHigh = 0x0000;
+  sFilterConfig.FilterIdLow = 0x0000;
   sFilterConfig.FilterMaskIdHigh = (MaskID & 0x7ff)<< 5;
   sFilterConfig.FilterMaskIdLow = 0x0000;
   sFilterConfig.FilterFIFOAssignment = FIFOx;
@@ -110,10 +110,10 @@ void LED_Control(uint8_t data) {
 }
 
 //FIFO中断回调
-void HAL_CAN_RxFIFO1MsgPendingCallback() {
+void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan){
   CAN_RxHeaderTypeDef rxHeader;
   uint8_t rxData;
-  HAL_CAN_GetRxMessage(&hcan, CAN_FIFO_1, &rxHeader, &rxData);
+  HAL_CAN_GetRxMessage(hcan, CAN_FIFO_1, &rxHeader, &rxData);
   LED_Control(rxData);
 }
 
@@ -192,7 +192,7 @@ int main(void)
     /* USER CODE BEGIN 3 */
     txData++;
     CAN_Send_Data(&hcan,0x114,&txData,1);
-
+    HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
